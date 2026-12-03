@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="QuickDrop.Desktop/QuickDrop.Desktop.csproj" />
+  <Project Path="QuickDrop.Tests/QuickDrop.Tests.csproj" />
+</Solution>

@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quickdrop-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PC_ROOMS",
+        "class_name": "PcRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PcRoom"]
+    }
+  ],
+  "assets": {
+    "directory": "./src/pwa",
+    "binding": "ASSETS",
+    // false serves static PWA assets directly & free (0 Worker compute),
+    // while non-matching routes (/api/*, /g/*, /share-target) automatically route to the Worker
+    "run_worker_first": false
+  }
+}

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>QuickDrop</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <meta name="theme-color" content="#0078D4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="/icon.svg" alt="QuickDrop" class="brand-icon">
+        <span>QuickDrop</span>
+      </div>
+      <button id="pcSelectorBtn" class="pc-selector-btn" title="Manage Saved PCs">
+        <span id="topStatusDot" class="status-dot"></span>
+        <span id="topPcName">No PC Paired</span>
+        <span style="font-size: 10px; opacity: 0.7;">▼</span>
+      </button>
+    </header>
+
+    <!-- Web Share Target Pending Banner -->
+    <div id="shareBanner" class="share-banner">
+      <div class="share-banner-header">
+        <span>📥 Shared from Android</span>
+        <button id="dismissShareBtn" class="btn btn-secondary btn-sm">✕</button>
+      </div>
+      <div id="shareBannerContent" class="share-banner-content">Loading shared content...</div>
+      <div class="share-banner-actions">
+        <button id="sendShareBtn" class="btn btn-primary btn-sm" style="flex: 1;">Send to Active PC</button>
+      </div>
+    </div>
+
+    <!-- Unpaired Welcome Card (displayed when no PC is paired) -->
+    <section id="unpairedWelcome" class="card welcome-card" style="display: none;">
+      <div class="welcome-badge">Get Started</div>
+      <h2 class="welcome-title">Connect to your PC</h2>
+      <p class="welcome-desc">Transfer files and text instantly with zero setup. Scan the QR code shown on your PC screen.</p>
+      <div class="welcome-actions">
+        <button id="welcomeScanQrBtn" class="btn btn-primary welcome-scan-btn">
+          📷 Scan QR Code
+        </button>
+        <button id="welcomePasteLinkBtn" class="btn btn-secondary welcome-paste-btn">
+          🔗 Paste Pairing Link
+        </button>
+      </div>
+      <div class="welcome-tip">
+        <span class="tip-icon">💡</span> Open QuickDrop on your PC and click <strong>Show QR Code</strong> to begin.
+      </div>
+    </section>
+
+    <!-- Send Panel -->
+    <section class="card">
+      <div class="send-tabs">
+        <button id="tabTextBtn" class="tab-btn active">Send Text</button>
+        <button id="tabFileBtn" class="tab-btn">Send Files</button>
+      </div>
+
+      <!-- Text Tab -->
+      <div id="textTabContent">
+        <div class="text-send-area">
+          <textarea id="textInput" class="text-input" placeholder="Type or paste text to send to PC..."></textarea>
+        </div>
+        <div class="text-actions">
+          <button id="pasteTextBtn" class="btn btn-secondary btn-sm" title="Paste from clipboard">
+            📋 Paste
+          </button>
+          <button id="sendTextBtn" class="btn btn-primary btn-sm">
+            Send Text
+          </button>
+        </div>
+      </div>
+
+      <!-- File Tab -->
+      <div id="fileTabContent" style="display: none;">
+        <input type="file" id="fileInput" multiple style="display: none;">
+        <div id="dropzone" class="dropzone">
+          <div class="dropzone-icon">📁</div>
+          <div class="dropzone-text">Tap or drag files here</div>
+          <div class="dropzone-sub">Sends directly to your PC</div>
+        </div>
+      </div>
+
+      <!-- Active Transfers -->
+      <div id="activeTransfersList" class="active-transfers"></div>
+    </section>
+
+    <!-- Live Activity Feed (Two-Way) -->
+    <section class="card" style="flex: 1;">
+      <div class="feed-header">
+        <div class="feed-title">Live Transfer Feed</div>
+        <button id="clearFeedBtn" class="btn btn-secondary btn-sm" style="padding: 4px 8px; font-size: 11px;">Clear</button>
+      </div>
+      <div id="feedList" class="feed-list">
+        <div class="empty-feed">
+          No transfers yet in this session.<br>
+          Drop files or send text above to begin!
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Saved PCs Slide-Over Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="pcDrawer" class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-title">Connected PCs</div>
+      <button id="drawerCloseBtn" class="drawer-close-btn">&times;</button>
+    </div>
+    <div id="savedPcsList" class="drawer-body">
+      <!-- Injected dynamically by app.js -->
+    </div>
+    <div style="padding: 16px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px;">
+      <button id="drawerScanQrBtn" class="btn btn-primary" style="width: 100%;">
+        📷 Scan QR Code
+      </button>
+      <button id="pairNewPcBtn" class="btn btn-secondary" style="width: 100%;">
+        🔗 Paste Pairing Link
+      </button>
+    </div>
+  </aside>
+
+  <!-- QR Scanner Modal Overlay -->
+  <div id="qrScannerModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card scanner-modal-card">
+      <div class="modal-header">
+        <h3 class="scanner-title">Scan QR Code</h3>
+        <div class="scanner-header-actions">
+          <button id="scannerTorchBtn" class="scanner-tool-btn" title="Toggle Flashlight" style="display: none;">
+            🔦
+          </button>
+          <button id="scannerCloseBtn" class="drawer-close-btn">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body scanner-modal-body">
+        <!-- Viewfinder Box -->
+        <div id="viewfinderContainer" class="viewfinder-container">
+          <video id="scannerVideo" class="scanner-video" playsinline muted autoplay></video>
+          <canvas id="scannerCanvas" style="display: none;"></canvas>
+          <div class="scanner-overlay">
+            <div class="scanner-frame">
+              <span class="scanner-corner corner-tl"></span>
+              <span class="scanner-corner corner-tr"></span>
+              <span class="scanner-corner corner-bl"></span>
+              <span class="scanner-corner corner-br"></span>
+              <div class="scanner-laser"></div>
+            </div>
+          </div>
+          <div id="scannerStatusText" class="scanner-status-text">Point camera at QuickDrop QR code</div>
+        </div>
+
+        <!-- Camera Fallback Notice (permission denied / unsupported / non-HTTPS) -->
+        <div id="scannerFallbackNotice" class="scanner-fallback-notice" style="display: none;">
+          <div class="fallback-icon">📷</div>
+          <div id="scannerFallbackMsg" class="fallback-text">Camera access unavailable</div>
+          <div class="fallback-sub">You can scan a screenshot/photo or paste the pairing link below.</div>
+        </div>
+
+        <!-- Actions directly below viewfinder -->
+        <div class="scanner-actions">
+          <input type="file" id="scannerFileInput" accept="image/*" style="display: none;">
+          <button id="scannerUploadBtn" class="btn btn-secondary scanner-action-btn">
+            🖼️ Scan from Screenshot / Photo
+          </button>
+          <div class="scanner-manual-row">
+            <input type="text" id="manualPairLinkInput" class="scanner-input" placeholder="Paste pairing link or URL...">
+            <button id="manualPairConnectBtn" class="btn btn-primary btn-sm">Connect</button>
+          </div>
+        </div>
+
+        <!-- Local LAN Handoff Prompt (when HTTPS scans http:// LAN link) -->
+        <div id="scannerLanPrompt" class="scanner-lan-prompt" style="display: none;">
+          <div class="lan-prompt-icon">🌐</div>
+          <div class="lan-prompt-content">
+            <div class="lan-prompt-title">Local LAN QR Detected</div>
+            <div class="lan-prompt-desc">This PC is configured for direct Wi-Fi/LAN connection. Tap below to open in your browser:</div>
+            <a id="scannerLanLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm lan-open-btn">
+              Open LAN Link ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pairing Status Modal Overlay -->
+  <div id="pairingModal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="pairingModalTitle">Pairing with PC</h3>
+        <button id="pairingCancelBtn" class="drawer-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="pairingSpinner" class="pairing-spinner"></div>
+        <div id="pairingSteps" class="pairing-steps">
+          <div id="pairStep1" class="pair-step active">
+            <span class="step-num">1</span>
+            <span class="step-label">Connecting to server...</span>
+          </div>
+          <div id="pairStep2" class="pair-step">
+            <span class="step-num">2</span>
+            <span class="step-label">Sending pairing request to PC...</span>
+          </div>
+          <div id="pairStep3" class="pair-step">
+            <span class="step-num">3</span>
+            <span class="step-label">Waiting for PC approval...</span>
+          </div>
+        </div>
+
+        <!-- Error Card (shown on rejection, offline host, or timeout) -->
+        <div id="pairingErrorCard" class="pairing-error-card" style="display: none;">
+          <div class="pairing-error-icon">⚠️</div>
+          <div id="pairingErrorMsg" class="pairing-error-text">Pairing failed</div>
+          <div class="pairing-error-hint">Check that QuickDrop is open on your PC with a green status dot.</div>
+          <div class="pairing-error-actions">
+            <button id="pairingRetryBtn" class="btn btn-primary btn-sm">Retry Pairing</button>
+            <button id="pairingDismissBtn" class="btn btn-secondary btn-sm">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script src="/jsQR.min.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
