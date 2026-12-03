@@ -1,0 +1,29 @@
+# Secrets, local state, and databases
+.env
+.env.*
+.dev.vars
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Cloudflare Worker local state & dependencies
+worker/.wrangler/
+worker/node_modules/
+
+# .NET build, test, and publish outputs
+bin/
+obj/
+TestResults/
+desktop/publish/
+
+# Local installer / scratch / IDE artifacts
+dotnet-install.ps1
+.vs/
+.vscode/
+*.user
+*.suo
+*.log
+*.zip
+
